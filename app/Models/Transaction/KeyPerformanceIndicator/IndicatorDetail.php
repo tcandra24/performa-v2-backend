@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 
 #[Table('transaction_kpi_indicator_details')]
-#[Fillable(['indicator_id', 'unit_id', 'description', 'formula', 'target', 'weight', 'rule', 'direction', 'score_basis'])]
+#[Fillable(['indicator_id', 'name', 'unit_id', 'description', 'formula', 'target', 'weight', 'rule', 'direction', 'score_basis'])]
 class IndicatorDetail extends Model
 {
     use ChecksIndicatorLock, HasUuids;

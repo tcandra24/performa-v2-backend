@@ -21,6 +21,16 @@ abstract class MasterController extends Controller
     /** Nama data untuk pesan, mis. "perusahaan". */
     abstract protected function label(): string;
 
+    /**
+     * Aturan validasi tambahan khusus satu master (dibaca oleh MasterRequest).
+     *
+     * @return array<string, array<mixed>>
+     */
+    public function extraRules(): array
+    {
+        return [];
+    }
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate([

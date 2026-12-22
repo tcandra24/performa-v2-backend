@@ -19,6 +19,7 @@ class IndicatorDetailResource extends JsonResource
         return [
             'id' => $this->id,
             'indicator_id' => $this->indicator_id,
+            'name' => $this->name,
             'unit_id' => $this->unit_id,
             'unit' => new MasterResource($this->whenLoaded('unit')),
             'description' => $this->description,

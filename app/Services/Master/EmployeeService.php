@@ -18,16 +18,29 @@ class EmployeeService
         return DB::transaction(function () use ($data) {
             $node = OrgNode::query()->findOrFail($data['org_node_id']);
 
+            $start = $this->startDate($data);
+            $isActive = $data['is_active'] ?? true;
+
+            if ($start->isFuture() && $isActive) {
+                throw ValidationException::withMessages([
+                    'start_date' => [
+                        'Karyawan dengan penempatan awal di masa depan harus dibuat nonaktif terlebih dahulu.',
+                    ],
+                ]);
+            }
+
             $employee = Employee::query()->create([
                 'name' => $data['name'],
-                'is_active' => $data['is_active'] ?? true,
+                'nik' => $data['nik'] ?? null,
+                'email' => $data['email'] ?? null,
+                'is_active' => $isActive,
                 ...$this->orgColumns($node),
             ]);
 
             $employee->placements()->create([
                 'org_node_id' => $node->getKey(),
                 'is_primary' => true,
-                'start_date' => $this->startDate($data)->toDateString(),
+                'start_date' => $start->toDateString(),
             ]);
 
             return $employee;
@@ -68,6 +81,14 @@ class EmployeeService
     public function update(EmployeePlacement $placement, array $data): EmployeePlacement
     {
         return DB::transaction(function () use ($placement, $data) {
+            $employee = Employee::query()
+                ->lockForUpdate()
+                ->findOrFail($placement->employee_id);
+
+            $placement = $employee->placements()
+                ->lockForUpdate()
+                ->findOrFail($placement->getKey());
+
             try {
                 $placement->update($data);
             } catch (QueryException $e) {
@@ -90,7 +111,13 @@ class EmployeeService
     public function remove(EmployeePlacement $placement): void
     {
         DB::transaction(function () use ($placement) {
-            $employee = $placement->employee;
+            $employee = Employee::query()
+                ->lockForUpdate()
+                ->findOrFail($placement->employee_id);
+
+            $placement = $employee->placements()
+                ->lockForUpdate()
+                ->findOrFail($placement->getKey());
 
             $placement->delete();
 
@@ -104,16 +131,32 @@ class EmployeeService
      */
     public function syncEmployeeColumns(Employee $employee): void
     {
-        $primary = fn () => $employee->placements()->where('is_primary', true)->with('orgNode');
+        DB::transaction(function () use ($employee) {
+            $employee = Employee::query()
+            ->lockForUpdate()
+            ->findOrFail($employee->getKey());
 
-        $placement = $primary()->activeOn()->orderByDesc('start_date')->first()
-            ?? $primary()->orderByDesc('start_date')->first();
+            $placement = $employee->placements()
+                ->where('is_primary', true)
+                ->activeOn(Carbon::today())
+                ->with('orgNode')
+                ->orderByDesc('start_date')
+                ->first();
 
-        if (! $placement?->orgNode) {
-            return;
-        }
+            // Tidak mengambil penempatan masa depan atau historis.
+            if (! $placement?->orgNode) {
+                return;
+            }
 
-        $employee->update($this->orgColumns($placement->orgNode));
+            $columns = $this->orgColumns($placement->orgNode);
+
+            $employee->fill($columns);
+
+            // Hindari UPDATE jika tidak ada perubahan organisasi.
+            if ($employee->isDirty(array_keys($columns))) {
+                $employee->save();
+            }
+        });
     }
 
     private function orgColumns(OrgNode $node): array

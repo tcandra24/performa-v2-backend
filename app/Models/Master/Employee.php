@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Table('master_employees')]
-#[Fillable(['name', 'department_id', 'position_id', 'branch_id', 'company_id', 'is_active',])]
+#[Fillable(['name', 'nik', 'email', 'department_id', 'position_id', 'branch_id', 'company_id', 'is_active'])]
 class Employee extends Model
 {
     use HasUuids;

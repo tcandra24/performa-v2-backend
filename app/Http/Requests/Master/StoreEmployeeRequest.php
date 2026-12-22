@@ -5,6 +5,7 @@ namespace App\Http\Requests\Master;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Carbon;
 
 class StoreEmployeeRequest extends FormRequest
 {
@@ -29,7 +30,19 @@ class StoreEmployeeRequest extends FormRequest
                 'required', 'uuid',
                 Rule::exists('master_org_nodes', 'id')->where('is_active', true),
             ],
-            'start_date' => ['nullable', 'date'],
+            'start_date' => ['nullable', 'date', function ($attribute, $value, $fail) {
+                if (
+                    $value &&
+                    $this->boolean('is_active', true) &&
+                    Carbon::parse($value)->isFuture()
+                ) {
+                    $fail(
+                        'Karyawan dengan tanggal penempatan di masa depan harus dibuat nonaktif.'
+                    );
+                }
+            },],
+            'nik' => ['nullable', 'string', 'max:50', Rule::unique('master_employees', 'nik')],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('master_employees', 'email')],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

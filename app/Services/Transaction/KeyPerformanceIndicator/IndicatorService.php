@@ -191,7 +191,7 @@ class IndicatorService
 
             foreach ($source->details as $detail) {
                 $newDetail = $copy->details()->create($detail->only([
-                    'unit_id', 'description', 'formula', 'target', 'weight', 'rule', 'direction', 'score_basis',
+                    'name', 'unit_id', 'description', 'formula', 'target', 'weight', 'rule', 'direction', 'score_basis',
                 ]));
 
                 foreach ($detail->scores as $score) {

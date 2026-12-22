@@ -39,6 +39,7 @@ class IndicatorDetailRequest extends FormRequest
         $required = $this->isMethod('POST') ? 'required' : 'sometimes';
 
         return [
+            'name' => [$required, 'string', 'max:255'],
             'unit_id' => [$required, 'uuid', Rule::exists('master_units', 'id')],
             'description' => ['nullable', 'string', 'max:2000'],
             'formula' => ['nullable', 'string', 'max:2000'],

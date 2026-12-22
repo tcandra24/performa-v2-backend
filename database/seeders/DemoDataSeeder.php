@@ -36,13 +36,13 @@ class DemoDataSeeder extends Seeder
         $produksi = Department::query()->firstOrCreate(['name' => 'Produksi']);
         $hr = Department::query()->firstOrCreate(['name' => 'HR']);
 
-        $posDirektur = Position::query()->firstOrCreate(['name' => 'Direktur Operasional']);
-        $posManager = Position::query()->firstOrCreate(['name' => 'Manager']);
-        $posSupervisor = Position::query()->firstOrCreate(['name' => 'Supervisor']);
-        $posStaf = Position::query()->firstOrCreate(['name' => 'Staf']);
+        $posDirektur = Position::query()->updateOrCreate(['name' => 'Direktur Operasional'], ['level' => 'Direktur']);
+        $posManager = Position::query()->updateOrCreate(['name' => 'Manager'], ['level' => 'Manager']);
+        $posSupervisor = Position::query()->updateOrCreate(['name' => 'Supervisor'], ['level' => 'Supervisor']);
+        $posStaf = Position::query()->updateOrCreate(['name' => 'Staf'], ['level' => 'Staf']);
 
-        foreach (['Persen', 'Unit', 'Hari'] as $unit) {
-            Unit::query()->firstOrCreate(['name' => $unit]);
+        foreach ([['Persen', '%', 'percent'], ['Unit', 'unit', 'unit_direct'], ['Hari', 'hari', 'unit_inverse']] as [$name, $symbol, $type]) {
+            Unit::query()->updateOrCreate(['name' => $name], ['symbol' => $symbol, 'type' => $type]);
         }
 
         // --- Node struktur
@@ -65,19 +65,30 @@ class DemoDataSeeder extends Seeder
         $nHr = $node($pusat, $hr, $posStaf, $nDirektur, 'Staf HR');
 
         // --- Karyawan (lewat service agar penempatan dan kolom organisasi konsisten)
-        $employee = fn (string $name, OrgNode $node): Employee => Employee::query()->where('name', $name)->first()
-            ?? $service->register([
-                'name' => $name,
-                'org_node_id' => $node->id,
-                'start_date' => '2026-01-01',
-            ]);
+        $employee = function (string $name, OrgNode $node, string $nik, string $email) use ($service): Employee {
+            $emp = Employee::query()->where('name', $name)->first()
+                ?? $service->register([
+                    'name' => $name,
+                    'nik' => $nik,
+                    'email' => $email,
+                    'org_node_id' => $node->id,
+                    'start_date' => '2026-01-01',
+                ]);
 
-        $budi = $employee('Budi Direktur', $nDirektur);
-        $siti = $employee('Siti Manager', $nManager);
-        $andi = $employee('Andi Supervisor', $nSupervisor);
-        $dewi = $employee('Dewi Staf', $nStaf);
-        $rina = $employee('Rina Staf', $nStaf); // satu node bisa diduduki banyak karyawan
-        $eko = $employee('Eko HR', $nHr);
+            // data lama (dibuat sebelum kolom nik/email ada) dilengkapi
+            if ($emp->nik === null) {
+                $emp->update(['nik' => $nik, 'email' => $email]);
+            }
+
+            return $emp;
+        };
+
+        $budi = $employee('Budi Direktur', $nDirektur, 'EMP-2026-001', 'budi@example.com');
+        $siti = $employee('Siti Manager', $nManager, 'EMP-2026-002', 'siti@example.com');
+        $andi = $employee('Andi Supervisor', $nSupervisor, 'EMP-2026-003', 'andi@example.com');
+        $dewi = $employee('Dewi Staf', $nStaf, 'EMP-2026-004', 'dewi@example.com');
+        $rina = $employee('Rina Staf', $nStaf, 'EMP-2026-005', 'rina@example.com'); // satu node bisa diduduki banyak karyawan
+        $eko = $employee('Eko HR', $nHr, 'EMP-2026-006', 'eko@example.com');
 
         // --- User untuk tiap karyawan (password: "password")
         $accounts = [

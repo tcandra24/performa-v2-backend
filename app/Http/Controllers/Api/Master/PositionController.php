@@ -15,4 +15,11 @@ class PositionController extends MasterController
     {
         return 'jabatan';
     }
+
+    public function extraRules(): array
+    {
+        return [
+            'level' => ['nullable', 'string', 'max:100'],
+        ];
+    }
 }
