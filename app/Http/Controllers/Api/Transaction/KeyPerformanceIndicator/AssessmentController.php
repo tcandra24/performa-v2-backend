@@ -32,6 +32,8 @@ class AssessmentController extends Controller
         'assessedBy',
         'updatedBy',
         'indicator.details.unit',
+        // aturan skor dibutuhkan frontend untuk pratinjau nilai saat mengisi
+        'indicator.details.scores',
         'details.indicatorDetail.unit',
         'approvals.user',
     ];
@@ -60,7 +62,7 @@ class AssessmentController extends Controller
         $user = $request->user();
 
         $query = Assessment::query()
-            ->with(['employee', 'indicator', 'branch', 'department', 'position'])
+            ->with(['employee', 'indicator', 'company', 'branch', 'department', 'position', 'assessedBy', 'approvals.user'])
             ->withCount('details');
 
         // Pemegang kpi.view melihat semua. Selain itu: penilaian karyawan yang berwenang

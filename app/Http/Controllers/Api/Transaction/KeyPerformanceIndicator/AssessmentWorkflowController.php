@@ -67,7 +67,7 @@ class AssessmentWorkflowController extends Controller
             ->whereHas('approvals', fn ($q) => $q
                 ->where('user_id', $me)
                 ->where('status', Status::Waiting->value))
-            ->with(['employee', 'indicator', 'branch', 'department', 'position', 'approvals.user'])
+            ->with(['employee', 'indicator', 'company', 'branch', 'department', 'position', 'assessedBy', 'approvals.user'])
             ->orderBy('submitted_at')
             ->get()
             ->filter(function (Assessment $assessment) use ($me) {
