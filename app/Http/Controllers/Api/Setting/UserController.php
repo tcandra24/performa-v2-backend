@@ -20,7 +20,7 @@ class UserController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = User::query()->with('employee');
+        $query = User::query()->with(['roles.permissions', 'permissions']);
 
         return UserResource::collection(
             $query->orderBy('name')->paginate($request->integer('per_page', 15))
@@ -29,10 +29,11 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request)
     {
-        $data = Arr::except($request->validated(), ['roles']);
+        $data = Arr::except($request->validated(), ['roles', 'direct_permissions']);
         $query = User::query()->create($data);
 
-        $this->assignRoles($query, $request->roles);
+        $this->assignRoles($query, $request->validated('roles', []));
+        $query->syncPermissions($request->validated('direct_permissions', []));
 
         return (new UserResource($query))
             ->additional($this->ok('Pengguna berhasil dibuat.'))
@@ -42,21 +43,33 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $user)
     {
-        $data = Arr::except($request->validated(), ['roles']);
+        $data = Arr::except($request->validated(), ['roles', 'direct_permissions']);
+
+        // kata sandi kosong berarti tidak diubah
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+
         $user->update($data);
 
-        $this->syncRoles($user, $request->roles);
+        $this->syncRoles($user, $request->validated('roles'));
+
+        if ($request->has('direct_permissions')) {
+            $user->syncPermissions($request->validated('direct_permissions', []));
+        }
 
         return (new UserResource($user))
             ->additional($this->ok('Pengguna berhasil diperbarui.'));
     }
 
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
+        abort_if($user->is($request->user()), 409, 'Anda tidak bisa menghapus akun sendiri.');
+
+        // Jika user sudah tercatat pada penilaian, database menolak dan dijawab 409
         $user->delete();
+        $user->tokens()->delete();
 
         return response()->json($this->ok('Pengguna berhasil dihapus.'));
     }
-
-
 }

@@ -18,6 +18,7 @@ class AssessableEmployeeResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'employment_type' => $this->employment_type,
             'company' => new MasterResource($this->whenLoaded('company')),
             'branch' => new MasterResource($this->whenLoaded('branch')),
             'department' => new MasterResource($this->whenLoaded('department')),

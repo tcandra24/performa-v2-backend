@@ -71,6 +71,7 @@ class DemoDataSeeder extends Seeder
                     'name' => $name,
                     'nik' => $nik,
                     'email' => $email,
+                    'employment_type' => 'regular',
                     'org_node_id' => $node->id,
                     'start_date' => '2026-01-01',
                 ]);

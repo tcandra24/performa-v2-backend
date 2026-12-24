@@ -33,6 +33,7 @@ class EmployeeService
                 'name' => $data['name'],
                 'nik' => $data['nik'] ?? null,
                 'email' => $data['email'] ?? null,
+                'employment_type' => $data['employment_type'] ?? null,
                 'is_active' => $isActive,
                 ...$this->orgColumns($node),
             ]);

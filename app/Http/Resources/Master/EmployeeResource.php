@@ -4,6 +4,7 @@ namespace App\Http\Resources\Master;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Enums\Master\EmploymentType;
 
 class EmployeeResource extends JsonResource
 {
@@ -19,6 +20,7 @@ class EmployeeResource extends JsonResource
             'name' => $this->name,
             'nik' => $this->nik,
             'email' => $this->email,
+            'employment_type' => $this->employment_type,
             'is_active' => $this->is_active,
             'company_id' => $this->company_id,
             'branch_id' => $this->branch_id,

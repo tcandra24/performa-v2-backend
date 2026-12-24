@@ -5,6 +5,7 @@ namespace App\Http\Requests\Master;
 use Illuminate\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Enums\Master\EmploymentType;
 
 class UpdateEmployeeRequest extends FormRequest
 {
@@ -27,6 +28,7 @@ class UpdateEmployeeRequest extends FormRequest
             'name' => ['sometimes', 'string', 'max:255'],
             'nik' => ['sometimes', 'nullable', 'string', 'max:50', Rule::unique('master_employees', 'nik')->ignore($this->route('employee'))],
             'email' => ['sometimes', 'nullable', 'email', 'max:255', Rule::unique('master_employees', 'email')->ignore($this->route('employee'))],
+            'employment_type' => ['nullable', 'string', 'max:20', Rule::enum(EmploymentType::class)],
             'is_active' => ['sometimes', 'boolean'],
 
             // Data organisasi hanya berubah lewat endpoint penempatan

@@ -28,9 +28,11 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('setting_users', 'email')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'employee_id' => ['sometimes', 'uuid', Rule::exists('master_employees', 'id'), Rule::unique('setting_users', 'employee_id')],
+            'employee_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('master_employees', 'id'), Rule::unique('setting_users', 'employee_id')],
             'roles' => ['sometimes', 'array'],
-            'roles.*' => ['uuid', Rule::exists('setting_roles', 'id')]
+            'roles.*' => ['uuid', Rule::exists('setting_roles', 'id')],
+            'direct_permissions' => ['sometimes', 'array'],
+            'direct_permissions.*' => ['string', Rule::exists('setting_permissions', 'name')],
         ];
     }
 }

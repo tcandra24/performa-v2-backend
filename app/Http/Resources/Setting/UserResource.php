@@ -24,6 +24,9 @@ class UserResource extends JsonResource
             'employee' => new EmployeeResource($this->whenLoaded('employee')),
             'roles' => $this->getRoleNames(),
             'permissions' => $this->getAllPermissions()->pluck('name'),
+            'direct_permissions' => $this->getDirectPermissions()->pluck('name'),
+            'email_verified_at' => $this->email_verified_at,
+            'created_at' => $this->created_at,
         ];
     }
 }

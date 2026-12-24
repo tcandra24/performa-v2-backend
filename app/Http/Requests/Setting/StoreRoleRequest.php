@@ -2,32 +2,27 @@
 
 namespace App\Http\Requests\Setting;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-
 use Illuminate\Validation\Rule;
 
 class StoreRoleRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['guard_name' => 'web']);
+    }
+
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'guard_name' => ['required', 'string', 'max:255'],
-            'permissions' => ['required', 'array'],
+            'name' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9._-]+$/', Rule::unique('setting_roles', 'name')->where('guard_name', 'web')],
+            'guard_name' => ['required', 'string'],
+            'permissions' => ['present', 'array'],
             'permissions.*' => ['string', Rule::exists('setting_permissions', 'name')],
         ];
     }

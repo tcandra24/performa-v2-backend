@@ -7,10 +7,10 @@ use App\Models\User;
 
 trait ManageRoles
 {
-    /** Sinkronisasi peran pengguna. */
+    /** Sinkronisasi peran pengguna. null = tidak diubah, [] = kosongkan. */
     protected function syncRoles(User $user, array | null $roles): void
     {
-        if(!$roles) return;
+        if ($roles === null) return;
         $roles = Role::whereIn('id', $roles)->get();
         $user->syncRoles($roles);
     }

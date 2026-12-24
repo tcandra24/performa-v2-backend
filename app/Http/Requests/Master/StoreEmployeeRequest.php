@@ -6,6 +6,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Carbon;
+use App\Enums\Master\EmploymentType;
 
 class StoreEmployeeRequest extends FormRequest
 {
@@ -43,6 +44,7 @@ class StoreEmployeeRequest extends FormRequest
             },],
             'nik' => ['nullable', 'string', 'max:50', Rule::unique('master_employees', 'nik')],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('master_employees', 'email')],
+            'employment_type' => ['nullable', 'string', 'max:20', Rule::enum(EmploymentType::class)],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }
