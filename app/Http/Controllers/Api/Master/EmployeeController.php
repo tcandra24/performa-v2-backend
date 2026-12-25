@@ -72,6 +72,12 @@ class EmployeeController extends Controller
 
     public function update(UpdateEmployeeRequest $request, Employee $employee): EmployeeResource
     {
+        abort_if(
+            $request->user()->employee_id === $employee->id && ! $request->boolean('is_active', true),
+            409,
+            'Anda tidak bisa menonaktifkan data karyawan milik akun sendiri.'
+        );
+
         $employee->update($request->validated());
 
         return (new EmployeeResource($employee->load(self::RELATIONS)))

@@ -18,16 +18,28 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
+            'login' => ['required', 'string', 'max:255'], // email atau NIK karyawan
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string'],
         ]);
 
-        $user = User::where('email', $data['email'])->first();
+        $login = trim($data['login']);
+
+        // ada "@" berarti email; selain itu NIK karyawan yang terhubung ke akun
+        $user = str_contains($login, '@')
+            ? User::where('email', $login)->first()
+            : User::whereHas('employee', fn ($query) => $query->where('nik', $login))->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['Email atau password salah.'],
+                'login' => ['Email/NIK atau password salah.'],
+            ]);
+        }
+
+        // dicek setelah kata sandi benar, agar status akun tidak bisa ditebak orang lain
+        if ($user->isBlocked()) {
+            throw ValidationException::withMessages([
+                'login' => ['Akun dinonaktifkan. Hubungi administrator.'],
             ]);
         }
 

@@ -43,4 +43,10 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Employee::class);
     }
+
+    /** Akun diblokir bila terhubung ke karyawan nonaktif. Akun tanpa karyawan tidak terpengaruh. */
+    public function isBlocked(): bool
+    {
+        return $this->employee !== null && ! $this->employee->is_active;
+    }
 }
