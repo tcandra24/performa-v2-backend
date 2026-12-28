@@ -23,6 +23,26 @@ class IndicatorController extends Controller
     {
     }
 
+    /** Panjang rantai replaces_indicator_id + 1. Induk yang sudah terhapus memutus rantai. */
+    private function versionOf(Indicator $indicator): int
+    {
+        $version = 1;
+        $parentId = $indicator->replaces_indicator_id;
+        $seen = [$indicator->id => true];
+
+        while ($parentId && ! isset($seen[$parentId])) {
+            $parent = Indicator::query()->whereKey($parentId)->first(['id', 'replaces_indicator_id']);
+            if (! $parent) {
+                break;
+            }
+            $seen[$parentId] = true;
+            $parentId = $parent->replaces_indicator_id;
+            $version++;
+        }
+
+        return $version;
+    }
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate([
@@ -33,6 +53,8 @@ class IndicatorController extends Controller
             'position_id' => ['nullable', 'uuid'],
             'is_active' => ['nullable', 'boolean'],
             'is_lock' => ['nullable', 'boolean'],
+            'latest' => ['nullable', 'boolean'],
+            'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
@@ -46,13 +68,28 @@ class IndicatorController extends Controller
         }
 
         $query
-            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%'.$request->input('search').'%'))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $like = '%'.$request->input('search').'%';
+                $q->where(fn ($w) => $w->where('name', 'like', $like)
+                    ->orWhereHas('department', fn ($r) => $r->where('name', 'like', $like))
+                    ->orWhereHas('position', fn ($r) => $r->where('name', 'like', $like)->orWhere('level', 'like', $like)));
+            })
+            // hanya versi terbaru: belum digantikan indikator lain
+            ->when($request->boolean('latest'), fn ($q) => $q->whereNotIn(
+                'id',
+                Indicator::query()->select('replaces_indicator_id')->whereNotNull('replaces_indicator_id')
+            ))
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             ->when($request->filled('is_lock'), fn ($q) => $q->where('is_lock', $request->boolean('is_lock')));
 
-        return IndicatorResource::collection(
-            $query->orderBy('name')->paginate($request->integer('per_page', 15))
-        )->additional($this->ok('Daftar indikator berhasil diambil.'));
+        $page = $query->orderBy('name')->paginate($request->integer('per_page', 15));
+
+        // nomor versi dihitung di sini karena halaman hanya memuat sebagian indikator
+        if ($request->boolean('latest')) {
+            $page->getCollection()->each(fn (Indicator $item) => $item->setAttribute('version', $this->versionOf($item)));
+        }
+
+        return IndicatorResource::collection($page)->additional($this->ok('Daftar indikator berhasil diambil.'));
     }
 
     /** Indikator baru selalu nonaktif sampai lolos pemeriksaan di endpoint activate. */

@@ -26,6 +26,7 @@ class IndicatorResource extends JsonResource
             'replaces_indicator_id' => $this->replaces_indicator_id,
             'is_lock' => $this->is_lock,
             'is_active' => $this->is_active,
+            'version' => $this->whenHas('version'),
             'company' => new MasterResource($this->whenLoaded('company')),
             'branch' => new MasterResource($this->whenLoaded('branch')),
             'department' => new MasterResource($this->whenLoaded('department')),

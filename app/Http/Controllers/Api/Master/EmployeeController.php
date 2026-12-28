@@ -40,7 +40,9 @@ class EmployeeController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
-        $query = Employee::query()->with(self::RELATIONS);
+        $query = Employee::query()->with(self::RELATIONS)
+            // untuk menandai karyawan yang sudah punya akun (pilihan di form pengguna)
+            ->when($request->boolean('with_account'), fn ($q) => $q->with('user'));
 
         foreach (['company_id', 'branch_id', 'department_id', 'position_id'] as $column) {
             $query->when($request->filled($column), fn ($q) => $q->where($column, $request->input($column)));

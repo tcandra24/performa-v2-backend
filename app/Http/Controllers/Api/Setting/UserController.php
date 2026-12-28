@@ -20,7 +20,24 @@ class UserController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = User::query()->with(['roles.permissions', 'permissions']);
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role_id' => ['nullable', 'uuid'],
+            'without_role' => ['nullable', 'boolean'],
+            'linked' => ['nullable', 'boolean'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
+        ]);
+
+        $query = User::query()
+            ->with(['roles.permissions', 'permissions', 'employee.position', 'employee.department', 'employee.branch'])
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $like = '%'.$request->input('search').'%';
+                $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like));
+            })
+            ->when($request->filled('role_id'), fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereKey($request->input('role_id'))))
+            ->when($request->boolean('without_role'), fn ($q) => $q->whereDoesntHave('roles'))
+            ->when($request->filled('linked'), fn ($q) => $request->boolean('linked') ? $q->whereNotNull('employee_id') : $q->whereNull('employee_id'));
 
         return UserResource::collection(
             $query->orderBy('name')->paginate($request->integer('per_page', 15))

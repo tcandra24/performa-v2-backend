@@ -31,6 +31,7 @@ class EmployeeResource extends JsonResource
             'department' => new MasterResource($this->whenLoaded('department')),
             'position' => new MasterResource($this->whenLoaded('position')),
             'active_placements' => EmployeePlacementResource::collection($this->whenLoaded('activePlacements')),
+            'account_id' => $this->whenLoaded('user', fn () => $this->user?->id),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
