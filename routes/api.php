@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Middleware\EnsureEmployeeIsActive;
 use App\Http\Controllers\Api\Master\BranchController;
@@ -32,6 +33,11 @@ Route::prefix('v1')->group(function(){
     Route::middleware(['auth:sanctum', EnsureEmployeeIsActive::class])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        Route::get('/auth/profile', [AccountController::class, 'profile']);
+        Route::put('/auth/password', [AccountController::class, 'updatePassword'])->middleware('throttle:5,1');
+        Route::get('/auth/sessions', [AccountController::class, 'sessions']);
+        Route::delete('/auth/sessions/others', [AccountController::class, 'destroyOtherSessions']);
 
         $simpleMasters = [
             'companies' => CompanyController::class,

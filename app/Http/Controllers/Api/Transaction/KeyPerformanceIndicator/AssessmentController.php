@@ -86,10 +86,14 @@ class AssessmentController extends Controller
             ->when($request->filled('month'), fn ($q) => $q->where('month', $request->integer('month')))
             ->when($request->filled('year'), fn ($q) => $q->where('year', $request->integer('year')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
-            ->when($request->filled('search'), fn ($q) => $q->whereHas(
-                'employee',
-                fn ($e) => $e->where('name', 'like', '%'.$request->input('search').'%')
-            ));
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $like = '%'.$request->input('search').'%';
+
+                // dibungkus agar OR tidak melewati pembatasan hak akses di atas
+                $q->where(fn ($w) => $w->whereHas('employee', fn ($e) => $e->where('name', 'like', $like))
+                    ->orWhereHas('department', fn ($d) => $d->where('name', 'like', $like))
+                    ->orWhereHas('assessedBy', fn ($u) => $u->where('name', 'like', $like)));
+            });
 
         return AssessmentResource::collection(
             $query->orderByDesc('year')

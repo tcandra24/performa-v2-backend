@@ -12,6 +12,8 @@ use App\Models\Transaction\KeyPerformanceIndicator\Assessment;
 use App\Services\Master\EmployeeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use App\Enums\Master\EmploymentType;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class EmployeeController extends Controller
@@ -33,6 +35,8 @@ class EmployeeController extends Controller
             'department_id' => ['nullable', 'uuid'],
             'position_id' => ['nullable', 'uuid'],
             'is_active' => ['nullable', 'boolean'],
+            'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
+            'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
@@ -43,7 +47,16 @@ class EmployeeController extends Controller
         }
 
         $query
-            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%'.$request->input('search').'%'))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $like = '%'.$request->input('search').'%';
+
+                // dibungkus agar OR tidak membatalkan filter lain
+                $q->where(fn ($w) => $w->where('name', 'like', $like)
+                    ->orWhere('nik', 'like', $like)
+                    ->orWhereHas('position', fn ($r) => $r->where('name', 'like', $like)->orWhere('level', 'like', $like))
+                    ->orWhereHas('department', fn ($r) => $r->where('name', 'like', $like)));
+            })
+            ->when($request->filled('employment_type'), fn ($q) => $q->where('employment_type', $request->input('employment_type')))
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')));
 
         // Resource dikembalikan langsung agar "links" dan "meta" paginasi ikut terkirim
