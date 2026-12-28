@@ -43,6 +43,33 @@ class IndicatorController extends Controller
         return $version;
     }
 
+    /** @return list<string> id semua versi dalam satu rantai replaces_indicator_id */
+    private function chainIds(string $id): array
+    {
+        $ids = [];
+        $queue = [$id];
+
+        while ($queue) {
+            $current = array_pop($queue);
+            if (isset($ids[$current])) {
+                continue;
+            }
+
+            $item = Indicator::query()->whereKey($current)->first(['id', 'replaces_indicator_id']);
+            if (! $item) {
+                continue;
+            }
+            $ids[$current] = true;
+
+            if ($item->replaces_indicator_id) {
+                $queue[] = $item->replaces_indicator_id;
+            }
+            array_push($queue, ...Indicator::query()->where('replaces_indicator_id', $current)->pluck('id')->all());
+        }
+
+        return array_keys($ids);
+    }
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate([
@@ -54,6 +81,7 @@ class IndicatorController extends Controller
             'is_active' => ['nullable', 'boolean'],
             'is_lock' => ['nullable', 'boolean'],
             'latest' => ['nullable', 'boolean'],
+            'chain_of' => ['nullable', 'uuid'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
@@ -74,6 +102,8 @@ class IndicatorController extends Controller
                     ->orWhereHas('department', fn ($r) => $r->where('name', 'like', $like))
                     ->orWhereHas('position', fn ($r) => $r->where('name', 'like', $like)->orWhere('level', 'like', $like)));
             })
+            // semua versi (lama dan baru) dari satu indikator
+            ->when($request->filled('chain_of'), fn ($q) => $q->whereIn('id', $this->chainIds($request->input('chain_of'))))
             // hanya versi terbaru: belum digantikan indikator lain
             ->when($request->boolean('latest'), fn ($q) => $q->whereNotIn(
                 'id',

@@ -32,6 +32,8 @@ class AssessorGrantResource extends JsonResource
             'assessor_employee' => $this->whenLoaded('assessorEmployee', fn () => [
                 'id' => $this->assessorEmployee->id,
                 'name' => $this->assessorEmployee->name,
+                'position' => $this->assessorEmployee->position?->name,
+                'department' => $this->assessorEmployee->department?->name,
             ]),
             'assessor_node' => new OrgNodeResource($this->whenLoaded('assessorNode')),
             'company' => new MasterResource($this->whenLoaded('company')),

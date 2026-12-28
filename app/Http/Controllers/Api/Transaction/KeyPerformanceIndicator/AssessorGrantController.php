@@ -17,7 +17,9 @@ class AssessorGrantController extends Controller
     use RespondsWithEnvelope;
 
     private const RELATIONS = [
-        'assessorEmployee',
+        'assessorEmployee.position',
+        'assessorEmployee.department',
+        'assessorNode.branch',
         'assessorNode.position',
         'assessorNode.department',
         'company',
@@ -34,6 +36,8 @@ class AssessorGrantController extends Controller
             'assessor_node_id' => ['nullable', 'uuid'],
             'is_active' => ['nullable', 'boolean'],
             'active_on' => ['nullable', 'date'], // hanya izin yang berlaku pada tanggal ini
+            'search' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
@@ -44,6 +48,12 @@ class AssessorGrantController extends Controller
         }
 
         $query
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $like = '%'.$request->input('search').'%';
+                $q->where(fn ($w) => $w->whereHas('assessorEmployee', fn ($r) => $r->where('name', 'like', $like))
+                    ->orWhereHas('assessorNode', fn ($r) => $r->where('name', 'like', $like)->orWhereHas('position', fn ($p) => $p->where('name', 'like', $like)))
+                    ->orWhere('note', 'like', $like));
+            })
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             ->when($request->filled('active_on'), fn ($q) => $q->activeOn(Carbon::parse($request->input('active_on'))));
 

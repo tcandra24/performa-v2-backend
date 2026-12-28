@@ -8,6 +8,7 @@ use App\Http\Requests\Setting\StoreRoleRequest;
 use App\Http\Requests\Setting\UpdateRoleRequest;
 use App\Http\Resources\Setting\RoleResource;
 use App\Models\Setting\Role;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -25,11 +26,17 @@ class RoleController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Role::query()->with(['permissions']);
+        $page = Role::query()->with(['permissions'])->orderBy('name')->paginate($request->integer('per_page', 15));
 
-        return RoleResource::collection(
-            $query->orderBy('name')->paginate($request->integer('per_page', 15))
-        )->additional($this->ok('Daftar peran berhasil diambil.'));
+        // jumlah pengguna + 3 nama untuk avatar, tanpa mengirim seluruh daftar pengguna
+        $pivot = config('permission.table_names.model_has_roles');
+        $page->getCollection()->each(function (Role $role) use ($pivot) {
+            $users = User::query()->whereIn('id', DB::table($pivot)->select('model_id')->where('role_id', $role->id));
+            $role->setAttribute('users_count', (clone $users)->count());
+            $role->setAttribute('users_preview', $users->orderBy('name')->limit(3)->get(['id', 'name'])->map->only(['id', 'name'])->all());
+        });
+
+        return RoleResource::collection($page)->additional($this->ok('Daftar peran berhasil diambil.'));
     }
 
     public function store(StoreRoleRequest $request)
