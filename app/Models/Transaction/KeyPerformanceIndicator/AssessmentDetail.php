@@ -2,6 +2,7 @@
 
 namespace App\Models\Transaction\KeyPerformanceIndicator;
 
+use App\Models\Concerns\Auditable;
 use App\Enums\KeyPerformanceIndicator\Direction;
 use App\Enums\KeyPerformanceIndicator\Rule;
 use App\Enums\KeyPerformanceIndicator\ScoreBasis;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 #[Fillable(['assessment_id', 'indicator_detail_id', 'value', 'target', 'weight', 'rule', 'direction', 'score_basis', 'achievement', 'score_level', 'score_color', 'weighted_score'])]
 class AssessmentDetail extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

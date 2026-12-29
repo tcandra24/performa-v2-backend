@@ -2,6 +2,7 @@
 
 namespace App\Models\Master;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ use InvalidArgumentException;
 #[Fillable(['company_id', 'branch_id', 'department_id', 'position_id', 'slot', 'parent_id', 'name', 'is_active'])]
 class OrgNode extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

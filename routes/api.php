@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Setting\AuditLogController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Middleware\EnsureEmployeeIsActive;
@@ -33,6 +34,9 @@ Route::prefix('v1')->group(function(){
     Route::middleware(['auth:sanctum', EnsureEmployeeIsActive::class])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        // Akun sendiri: cukup login, tanpa izin khusus
+        Route::get('/setting/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit.view');
 
         Route::get('/auth/profile', [AccountController::class, 'profile']);
         Route::put('/auth/password', [AccountController::class, 'updatePassword'])->middleware('throttle:5,1');

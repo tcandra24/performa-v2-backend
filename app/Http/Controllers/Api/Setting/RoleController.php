@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Setting;
 
+use App\Services\AuditLogger;
 use App\Http\Controllers\Concerns\RespondsWithEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Setting\StoreRoleRequest;
@@ -44,6 +45,7 @@ class RoleController extends Controller
         $role = DB::transaction(function () use ($request) {
             $role = Role::query()->create(Arr::except($request->validated(), ['permissions']));
             $role->syncPermissions($request->validated('permissions', []));
+            AuditLogger::log('updated', $role, "Izin role {$role->name}", [], ['izin' => $request->validated('permissions', [])]);
 
             return $role;
         });
@@ -71,7 +73,9 @@ class RoleController extends Controller
             $role->update(Arr::except($data, ['permissions']));
 
             if (array_key_exists('permissions', $data)) {
+                $before = $role->permissions()->pluck('name')->sort()->values()->all();
                 $role->syncPermissions($data['permissions']);
+                AuditLogger::log('updated', $role, "Izin role {$role->name}", ['izin' => $before], ['izin' => collect($data['permissions'])->sort()->values()->all()]);
             }
         });
 

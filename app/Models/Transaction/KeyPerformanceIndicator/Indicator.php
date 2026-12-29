@@ -2,6 +2,7 @@
 
 namespace App\Models\Transaction\KeyPerformanceIndicator;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Master\Branch;
 use App\Models\Master\Company;
 use App\Models\Master\Department;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 #[Fillable(['name', 'department_id', 'position_id', 'branch_id', 'company_id', 'replaces_indicator_id', 'is_lock', 'is_active'])]
 class Indicator extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

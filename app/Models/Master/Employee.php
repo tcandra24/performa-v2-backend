@@ -2,6 +2,7 @@
 
 namespace App\Models\Master;
 
+use App\Models\Concerns\Auditable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable(['name', 'nik', 'email', 'employment_type', 'department_id', 'position_id', 'branch_id', 'company_id', 'is_active'])]
 class Employee extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

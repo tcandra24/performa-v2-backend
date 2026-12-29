@@ -2,6 +2,9 @@
 
 namespace App\Services\Transaction\KeyPerformanceIndicator;
 
+use App\Models\Master\Branch;
+use App\Models\Master\Company;
+use App\Services\AuditLogger;
 use App\Enums\KeyPerformanceIndicator\ScoreOperator;
 use App\Models\Transaction\KeyPerformanceIndicator\Indicator;
 use App\Models\Transaction\KeyPerformanceIndicator\IndicatorApproval;
@@ -222,6 +225,12 @@ class IndicatorService
         }
 
         return DB::transaction(function () use ($detail, $scores) {
+            $snapshot = fn () => IndicatorDetailScore::query()->where('indicator_detail_id', $detail->getKey())
+                ->orderByDesc('score_level')->get()
+                ->map(fn ($s) => trim("Level {$s->score_level}: ".($s->operator instanceof \BackedEnum ? $s->operator->value : $s->operator)." {$s->value_1} {$s->value_2}"))
+                ->all();
+            $before = $snapshot();
+
             IndicatorDetailScore::query()->where('indicator_detail_id', $detail->getKey())->delete();
 
             foreach ($scores as $row) {
@@ -233,6 +242,8 @@ class IndicatorService
                     'color' => $row['color'] ?? null,
                 ]);
             }
+
+            AuditLogger::log('updated', $detail, 'Aturan skor: '.$detail->auditLabel(), ['aturan_skor' => $before], ['aturan_skor' => $snapshot()]);
 
             return $detail->load('scores');
         });
@@ -248,6 +259,11 @@ class IndicatorService
     public function syncApprovals(string $companyId, string $branchId, array $levels): Collection
     {
         return DB::transaction(function () use ($companyId, $branchId, $levels) {
+            $snapshot = fn () => IndicatorApproval::query()->with('user:id,name')
+                ->where('company_id', $companyId)->where('branch_id', $branchId)->orderBy('level')->get()
+                ->map(fn ($a) => "Level {$a->level}: {$a->user?->name}")->all();
+            $before = $snapshot();
+
             IndicatorApproval::query()
                 ->where('company_id', $companyId)
                 ->where('branch_id', $branchId)
@@ -261,6 +277,9 @@ class IndicatorService
                     'user_id' => $row['user_id'],
                 ]);
             }
+
+            $label = 'Approver: '.Company::query()->whereKey($companyId)->value('name').' / '.Branch::query()->whereKey($branchId)->value('name');
+            AuditLogger::log('updated', null, $label, ['approver' => $before], ['approver' => $snapshot()]);
 
             return IndicatorApproval::query()
                 ->with('user:id,name,email')

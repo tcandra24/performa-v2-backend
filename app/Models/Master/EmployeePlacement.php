@@ -2,6 +2,7 @@
 
 namespace App\Models\Master;
 
+use App\Models\Concerns\Auditable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 #[Fillable(['employee_id', 'org_node_id', 'is_primary', 'start_date', 'end_date'])]
 class EmployeePlacement extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

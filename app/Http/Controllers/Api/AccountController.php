@@ -6,6 +6,7 @@ use App\Enums\KeyPerformanceIndicator\Status;
 use App\Http\Controllers\Concerns\RespondsWithEnvelope;
 use App\Http\Controllers\Controller;
 use App\Models\Master\EmployeePlacement;
+use App\Services\AuditLogger;
 use App\Models\Transaction\KeyPerformanceIndicator\Assessment;
 use App\Services\Transaction\KeyPerformanceIndicator\AssessorAuthorizationService;
 use Illuminate\Http\JsonResponse;
@@ -102,6 +103,7 @@ class AccountController extends Controller
         }
 
         $user->update(['password' => $data['password']]);
+        AuditLogger::log('password_changed', $user, $user->name);
 
         // perangkat lain harus login ulang dengan kata sandi baru
         $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();

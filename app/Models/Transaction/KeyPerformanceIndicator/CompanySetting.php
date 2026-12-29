@@ -2,6 +2,7 @@
 
 namespace App\Models\Transaction\KeyPerformanceIndicator;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Master\Company;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 #[Fillable(['company_id', 'assessor_levels_up'])]
 class CompanySetting extends Model
 {
+    use Auditable;
     use HasUuids;
 
     public const DEFAULT_ASSESSOR_LEVELS_UP = 2;

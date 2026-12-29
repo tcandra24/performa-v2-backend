@@ -2,6 +2,7 @@
 
 namespace App\Models\Transaction\KeyPerformanceIndicator;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Master\Branch;
 use App\Models\Master\Company;
 use App\Models\Master\Department;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 #[Fillable(['assessor_employee_id', 'assessor_node_id', 'company_id', 'branch_id', 'department_id', 'position_id', 'valid_from', 'valid_to', 'is_active', 'note', 'created_by'])]
 class AssessorGrant extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

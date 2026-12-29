@@ -25,7 +25,8 @@ class RolePermissionSeeder extends Seeder
             'role.view',
             'role.manage',
             'permission.view',
-            'permission.manage'
+            'permission.manage',
+            'audit.view'
         ];
 
         $assessorPermissions = [

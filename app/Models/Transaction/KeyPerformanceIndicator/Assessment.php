@@ -2,6 +2,7 @@
 
 namespace App\Models\Transaction\KeyPerformanceIndicator;
 
+use App\Models\Concerns\Auditable;
 use App\Enums\KeyPerformanceIndicator\Status;
 use App\Models\Master\Branch;
 use App\Models\Master\Company;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 #[Fillable(['indicator_id', 'employee_id', 'company_id', 'branch_id', 'department_id', 'position_id', 'month', 'year', 'total', 'note', 'status', 'revision', 'assessed_by', 'updated_by', 'submitted_at', 'approved_at'])]
 class Assessment extends Model
 {
+    use Auditable;
     use HasUuids;
 
     protected function casts(): array

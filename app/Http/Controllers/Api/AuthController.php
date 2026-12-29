@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Setting\UserResource;
 use App\Models\User;
@@ -31,6 +32,9 @@ class AuthController extends Controller
             : User::whereHas('employee', fn ($query) => $query->where('nik', $login))->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            // isian hanya disimpan bila cocok dengan akun, supaya kata sandi yang salah ketik tidak tercatat
+            AuditLogger::log('login_failed', $user, $user?->name ?? 'Akun tidak dikenal', logName: 'auth');
+
             throw ValidationException::withMessages([
                 'login' => ['Email/NIK atau password salah.'],
             ]);
@@ -42,6 +46,8 @@ class AuthController extends Controller
                 'login' => ['Akun dinonaktifkan. Hubungi administrator.'],
             ]);
         }
+
+        AuditLogger::log('login', $user, $user->name, causer: $user, logName: 'auth');
 
         $token = $user->createToken($data['device_name'] ?? 'web')->plainTextToken;
 

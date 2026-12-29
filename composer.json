@@ -14,6 +14,7 @@
         "laravel/tinker": "^3.0",
         "maatwebsite/excel": "*",
         "simplesoftwareio/simple-qrcode": "*",
+        "spatie/laravel-activitylog": "^4.12",
         "spatie/laravel-backup": "*",
         "spatie/laravel-permission": "^8.5"
     },
