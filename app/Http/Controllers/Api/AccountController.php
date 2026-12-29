@@ -102,7 +102,7 @@ class AccountController extends Controller
             throw ValidationException::withMessages(['current_password' => ['Kata sandi saat ini salah.']]);
         }
 
-        $user->update(['password' => $data['password']]);
+        $user->update(['password' => $data['password'], 'must_change_password' => false]);
         AuditLogger::log('password_changed', $user, $user->name);
 
         // perangkat lain harus login ulang dengan kata sandi baru

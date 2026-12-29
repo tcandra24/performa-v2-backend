@@ -70,6 +70,12 @@ class UserController extends Controller
         }
 
         $before = $this->accessOf($user);
+
+        // kata sandi orang lain yang diisi admin dianggap sementara
+        if (isset($data['password']) && ! $user->is($request->user())) {
+            $data['must_change_password'] = true;
+        }
+
         $user->update($data);
 
         if (isset($data['password'])) {
@@ -86,6 +92,44 @@ class UserController extends Controller
 
         return (new UserResource($user))
             ->additional($this->ok('Pengguna berhasil diperbarui.'));
+    }
+
+    /** Buat kata sandi sementara. Hanya dikirim sekali, di respons ini. */
+    public function resetPassword(Request $request, User $user): JsonResponse
+    {
+        abort_if($user->is($request->user()), 409, 'Ganti kata sandi Anda sendiri lewat halaman Profil.');
+        abort_if($user->isBlocked(), 409, 'Karyawan pemilik akun ini nonaktif. Aktifkan dulu sebelum mereset.');
+
+        $password = $this->temporaryPassword();
+
+        $user->update(['password' => $password, 'must_change_password' => true]);
+        $user->tokens()->delete();
+        AuditLogger::log('password_reset', $user, $user->name);
+
+        return response()
+            ->json([...$this->ok('Kata sandi sementara dibuat.'), 'data' => ['password' => $password]])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    /** 12 karakter: pasti ada huruf besar, kecil, dan angka; tanpa karakter yang mirip (0/O, 1/l/I). */
+    private function temporaryPassword(): string
+    {
+        $sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789'];
+        $all = implode('', $sets);
+        $pick = fn (string $set) => $set[random_int(0, strlen($set) - 1)];
+
+        $chars = array_map($pick, $sets);
+        while (count($chars) < 12) {
+            $chars[] = $pick($all);
+        }
+
+        // acak posisi dengan sumber acak yang aman
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 
     public function destroy(Request $request, User $user): JsonResponse

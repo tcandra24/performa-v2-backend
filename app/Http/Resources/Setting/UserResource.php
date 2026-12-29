@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'employee_id' => $this->employee_id,
+            'must_change_password' => (bool) $this->must_change_password,
             'employee' => new EmployeeResource($this->whenLoaded('employee')),
             'roles' => $this->getRoleNames(),
             'permissions' => $this->getAllPermissions()->pluck('name'),

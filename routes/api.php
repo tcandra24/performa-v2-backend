@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsureEmployeeIsActive;
+
 use App\Http\Controllers\Api\Setting\AuditLogController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Middleware\EnsureEmployeeIsActive;
 use App\Http\Controllers\Api\Master\BranchController;
 use App\Http\Controllers\Api\Master\CompanyController;
 use App\Http\Controllers\Api\Master\DepartmentController;
@@ -31,7 +33,7 @@ Route::prefix('v1')->group(function(){
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:10,1');
 
-    Route::middleware(['auth:sanctum', EnsureEmployeeIsActive::class])->group(function () {
+    Route::middleware(['auth:sanctum', EnsureEmployeeIsActive::class, EnsurePasswordChanged::class])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
@@ -181,6 +183,7 @@ Route::prefix('v1')->group(function(){
 
             Route::middleware('permission:user.manage')->group(function () {
                 Route::apiResource('users', UserController::class)->only(['store', 'update', 'destroy']);
+                Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('throttle:10,1');
             });
 
             Route::middleware('permission:role.manage')->group(function () {
